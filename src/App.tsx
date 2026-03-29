@@ -7,7 +7,7 @@ import { DeckBuilder } from './components/DeckBuilder';
 import { GeminiBotClient } from './client/GeminiBot';
 import { getAudioContext } from './utils/audio';
 
-const socket = io();
+const socket = io(import.meta.env.VITE_SERVER_URL || window.location.origin);
 
 export default function App() {
   const [gameState, setGameState] = useState<GameState | null>(null);

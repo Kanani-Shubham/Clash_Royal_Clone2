@@ -33,6 +33,17 @@ export class GameManager {
         
         p1.socket.emit('match_found', { roomId, opponent: p2.socket.id, isP1: true });
         p2.socket.emit('match_found', { roomId, opponent: p1.socket.id, isP1: false });
+      } else {
+        // Fallback to bot match if no opponent found in 5 seconds
+        setTimeout(() => {
+          const playerInQueue = this.queue.find(p => p.socket.id === socket.id);
+          if (playerInQueue) {
+            // Remove from queue
+            this.queue = this.queue.filter(p => p.socket.id !== socket.id);
+            // Start bot match
+            this.startBotMatch(socket, deck);
+          }
+        }, 5000);
       }
     });
 
@@ -40,32 +51,35 @@ export class GameManager {
       const deck = payload?.deck?.length === 8 ? payload.deck : ['knight', 'archer', 'giant', 'goblin', 'wizard', 'skeleton', 'valkyrie', 'musketeer'];
       // Remove from normal queue if they were in it
       this.queue = this.queue.filter(p => p.socket.id !== socket.id);
-
-      const roomId = 'bot_' + Math.random().toString(36).substring(7);
-      const botId = 'bot_player';
-      
-      socket.join(roomId);
-      
-      // Create a mock socket for the bot
-      const mockBotSocket = {
-        id: botId,
-        on: () => {},
-        emit: () => {},
-        join: () => {},
-        leave: () => {}
-      } as any as Socket;
-
-      // Bot uses a random deck or the same deck
-      const botDeck = ['knight', 'archer', 'giant', 'goblin', 'wizard', 'skeleton', 'valkyrie', 'musketeer'];
-
-      const room = new GameRoom(roomId, socket, mockBotSocket, this.io, deck, botDeck);
-      this.rooms.set(roomId, room);
-      
-      socket.emit('match_found', { roomId, opponent: botId, isP1: true });
+      this.startBotMatch(socket, deck);
     });
 
     socket.on('disconnect', () => {
       this.queue = this.queue.filter(p => p.socket.id !== socket.id);
     });
+  }
+
+  startBotMatch(socket: Socket, deck: string[]) {
+    const roomId = 'bot_' + Math.random().toString(36).substring(7);
+    const botId = 'bot_player';
+    
+    socket.join(roomId);
+    
+    // Create a mock socket for the bot
+    const mockBotSocket = {
+      id: botId,
+      on: () => {},
+      emit: () => {},
+      join: () => {},
+      leave: () => {}
+    } as any as Socket;
+
+    // Bot uses a random deck or the same deck
+    const botDeck = ['knight', 'archer', 'giant', 'goblin', 'wizard', 'skeleton', 'valkyrie', 'musketeer'];
+
+    const room = new GameRoom(roomId, socket, mockBotSocket, this.io, deck, botDeck);
+    this.rooms.set(roomId, room);
+    
+    socket.emit('match_found', { roomId, opponent: botId, isP1: true });
   }
 }
